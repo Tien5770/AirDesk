@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { safeDisplay, tabletCompat } from '../compat';
 
 export interface CoverStageProps {
   trackKey: string;
@@ -29,8 +30,8 @@ const EASE = 'cubic-bezier(0.22,1,0.36,1)';
 const GRAIN =
   "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 
-const dprCap = () => Math.min(1.5, window.devicePixelRatio || 1);
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const dprCap = () => Math.min(tabletCompat ? 1 : 1.5, window.devicePixelRatio || 1);
+const reducedMotion = () => safeDisplay || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 const smooth = (q: number) => (q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q));
 
 function roundPath(ctx: CanvasRenderingContext2D, w: number, r: number) {
@@ -91,7 +92,7 @@ export default function CoverStage({ trackKey, src, playing, visible = true, onT
   const entry = useRef<Entry>('emerge');
 
   /* ── Wind dispersal: pre-baked 224² snapshot → ~400 square shards along a jagged BL→TR front ── */
-  const startDispersal = (img: HTMLImageElement): boolean => {
+  const startDispersalUnsafe = (img: HTMLImageElement): boolean => {
     const cv = dispRef.current, box = boxRef.current;
     const ctx = cv?.getContext('2d');
     if (!cv || !box || !ctx) return false;
@@ -141,7 +142,11 @@ export default function CoverStage({ trackKey, src, playing, visible = true, onT
     disp.current = state;
     setDispersing(true);
     const half = size / 2;
-    const frame = (now: number) => {
+    const drawFrame = (now: number) => {
+      if (tabletCompat && now > state.last && now - state.last < 32) {
+        state.raf = requestAnimationFrame(frame);
+        return;
+      }
       state.t += Math.min(48, now - state.last) * state.speed;
       state.last = now;
       const t = state.t;
@@ -194,8 +199,29 @@ export default function CoverStage({ trackKey, src, playing, visible = true, onT
       }
       state.raf = requestAnimationFrame(frame);
     };
+    const frame = (now: number) => {
+      try {
+        drawFrame(now);
+      } catch (error) {
+        console.warn('[AirDesk] Particle animation stopped:', error);
+        disp.current = null;
+        setDispersing(false);
+      }
+    };
     frame(state.last); // Draw the intact snapshot at t = 0 before swapping the cover.
-    return true;
+    return disp.current !== null;
+  };
+
+  const startDispersal = (img: HTMLImageElement): boolean => {
+    try {
+      return startDispersalUnsafe(img);
+    } catch (error) {
+      console.warn('[AirDesk] Using cover fade after particle error:', error);
+      if (disp.current) cancelAnimationFrame(disp.current.raf);
+      disp.current = null;
+      setDispersing(false);
+      return false;
+    }
   };
 
   const commit = (next: { key: string; src: string } | null, img: HTMLImageElement | null) => {
@@ -241,7 +267,9 @@ export default function CoverStage({ trackKey, src, playing, visible = true, onT
   useLayoutEffect(() => {
     const el = coreRef.current;
     if (!el || !art) return;
-    if (entry.current === 'fade') el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    if (safeDisplay) { /* Keep the cover visible without starting animations. */ }
+    else if (tabletCompat) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, easing: 'ease-out' });
+    else if (entry.current === 'fade') el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     else if (entry.current === 'wind') el.animate([{ transform: 'scale(0.985)', filter: 'blur(7px)', opacity: 0 }, { transform: 'scale(1)', filter: 'blur(0px)', opacity: 1 }], { duration: 1000, delay: 320, easing: EASE, fill: 'backwards' });
     else el.animate([{ transform: 'scale(1.025)', filter: 'blur(6px)', opacity: 0.4 }, { transform: 'scale(1)', filter: 'blur(0px)', opacity: 1 }], { duration: 800, easing: EASE });
     // Pre-render the slumber mosaic for this cover.
@@ -280,7 +308,11 @@ export default function CoverStage({ trackKey, src, playing, visible = true, onT
       className="relative aspect-square w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
       style={{ transform: playing ? 'translate3d(0,-3px,0) scale(1)' : 'translate3d(0,3px,0) scale(0.93)' }}
     >
-      {activeArt && (
+      {activeArt && tabletCompat && (
+        <div aria-hidden className={`pointer-events-none absolute -inset-[14%] rounded-full ${playing ? 'ad-cover-tide' : ''}`}
+          style={{ background: `radial-gradient(ellipse, rgba(${tint},0.85) 0%, rgba(${tint},0.4) 38%, transparent 70%)`, opacity: playing ? 0.39 : 0.2 }} />
+      )}
+      {activeArt && !tabletCompat && (
         <img src={activeArt} alt="" aria-hidden draggable={false}
           className={`pointer-events-none absolute -inset-[10%] h-[120%] w-[120%] rounded-full object-cover transition-opacity duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${playing ? 'ad-cover-tide' : ''}`}
           style={{ filter: 'blur(52px) saturate(140%)', opacity: playing ? 0.39 : 0.2 }} />

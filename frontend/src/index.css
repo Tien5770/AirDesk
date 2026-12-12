@@ -575,3 +575,6 @@
     max-height: min(210px, max(72px, calc(100dvh - 178px)));
   }
 }
+
+.ad-tablet-compat .ad-glass, .ad-tablet-compat .ad-obsidian { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: rgba(12,14,20,0.94) !important; }
+.ad-safe-display *, .ad-safe-display *::before, .ad-safe-display *::after { animation: none !important; transition: none !important; }

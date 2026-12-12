@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { tabletCompat } from '../compat';
 import type { AiTaskStatus } from '../types/airdesk';
 
 type Rgb = readonly [number, number, number];
@@ -211,13 +212,13 @@ export default function FluidAmbient({ coverDataUrl, useCover, attention, ecoMod
     />
   );
 
-  if (ecoMode) {
+  if (ecoMode || tabletCompat) {
     return (
       <div
         aria-hidden
         className={circadianClass}
         style={{
-          filter,
+          filter: tabletCompat ? undefined : filter,
           background: `radial-gradient(ellipse at 18% 8%, ${rgba(palette[0], 0.46)}, transparent 62%),
             radial-gradient(ellipse at 85% 28%, ${rgba(palette[1], 0.36)}, transparent 60%),
             radial-gradient(ellipse at 50% 108%, ${rgba(palette[2], 0.32)}, transparent 55%), #07080b`,
