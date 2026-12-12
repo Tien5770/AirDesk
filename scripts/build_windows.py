@@ -95,17 +95,17 @@ def main() -> None:
   ])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])]
 )''', encoding='utf-8')
     command = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
-               '--onedir', '--windowed', '--noupx', '--name', 'AirDesk', '--paths', '.',
-               '--distpath', 'dist', '--workpath', 'build/pyinstaller', '--specpath', 'build',
+               '--onedir', '--windowed', '--noupx', '--name', 'AirDesk', '--paths', str(ROOT),
+               '--distpath', str(ROOT / 'dist'), '--workpath', str(build / 'pyinstaller'), '--specpath', str(build),
                '--version-file', str(resource),
-               '--add-data', 'frontend/dist:frontend/dist',
-               '--add-data', 'android-shell/dist/AirDesk.apk:android-shell/dist']
+               '--add-data', f'{ROOT / "frontend/dist"}:frontend/dist',
+               '--add-data', f'{ROOT / "android-shell/dist/AirDesk.apk"}:android-shell/dist']
     for module in ('winrt', 'comtypes', 'pycaw', 'pystray'):
         command.extend(['--collect-all', module])
     for module in ('uvicorn.logging', 'uvicorn.loops.auto', 'uvicorn.protocols.http.auto',
                    'uvicorn.protocols.websockets.auto', 'uvicorn.lifespan.on'):
         command.extend(['--hidden-import', module])
-    command.append('scripts/tray_airdesk.py')
+    command.append(str(ROOT / 'scripts/tray_airdesk.py'))
     run(*command)
     bundle = ROOT / 'dist/AirDesk'
     smoke_test(bundle / 'AirDesk.exe')

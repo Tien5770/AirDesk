@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [release-version.txt]
+    paths: [release-version.txt, scripts/build_windows.py, .github/workflows/release-windows.yml]
 
 permissions:
   contents: write
