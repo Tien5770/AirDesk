@@ -63,7 +63,11 @@ cd ..
 
 iPad 与电脑接入同一局域网，在 Safari 打开上述地址并输入电脑托盘菜单中的配对码。若 Windows 防火墙询问，请允许可信专用网络访问。
 
-本次更新的是源码，**尚未发布包含这些修改的 Windows 可执行包**。下方原版介绍中的上游 Release 和在线演示链接，以及仓库现有 `docs/` 演示包，不包含本次兼容修改。已有 v1.0.0 免安装版的用户可先备份 `_internal/frontend/dist`，再将本 Fork 构建出的 `frontend/dist` 内容复制到该目录，然后刷新 Safari；音乐采集、配对码和后端无需修改。
+**本 Fork 的 Windows x64 免安装包请查看 [Releases](https://github.com/Tien5770/AirDesk/releases)**，选择文件名以 `win64-standalone.zip` 结尾的附件，完整解压后运行 `start_airdesk_ipad.bat`。包内已包含 Python 运行环境和构建后的兼容前端，无需另装 Python 或 Node.js；同时提供 `SHA256SUMS.txt`。建议退出旧版后解压到新目录，首次运行会重新生成配对码。
+
+下方原版介绍中的上游 Release 和在线演示链接，以及仓库现有 `docs/` 演示包，不包含本次兼容修改。已有 v1.0.0 免安装版的用户也可先备份 `_internal/frontend/dist`，再将本 Fork 构建出的 `frontend/dist` 内容复制到该目录，然后刷新 Safari；音乐采集、配对码和后端无需修改。
+
+发布流程由 `.github/workflows/release-windows.yml` 管理。在 `main` 更新 `release-version.txt`，或手动运行该工作流，会在 Windows runner 上运行后端测试、兼容模式测试和生产构建，再通过 PyInstaller 生成 EXE、验证 HTTP 启动和前端资源、打包并发布。可执行包未进行商业代码签名。版本使用 `-ipad.N` 后缀并标记为预发布，以区分上游正式版及本 Fork 的单设备兼容验证范围。
 
 ### 验证范围与限制
 
